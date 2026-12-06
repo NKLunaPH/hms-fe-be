@@ -1,0 +1,118 @@
+<div class="print-toolbar no-print">
+  @if (folio(); as f) {
+    <a [routerLink]="['/folios', f.id]" class="btn btn-secondary">← Back to Folio</a>
+  }
+  <button type="button" class="btn btn-primary" (click)="printStatement()">
+    Print / Save PDF Statement
+  </button>
+</div>
+
+@if (folio(); as f) {
+  <article class="invoice-sheet">
+    <header class="inv-header">
+      <div>
+        <h1>{{ hotel.hotelName }}</h1>
+        <p>{{ hotel.hotelAddress }}</p>
+        <p>{{ hotel.hotelPhone }} • {{ hotel.hotelEmail }}</p>
+      </div>
+      <div class="inv-meta">
+        <h2>GUEST STATEMENT / FOLIO</h2>
+        <div><strong>Folio No:</strong> {{ f.folioNumber }}</div>
+        <div><strong>Confirmation:</strong> {{ f.confirmationCode }}</div>
+        <div><strong>Issued:</strong> {{ issuedDate }}</div>
+        <div><strong>Status:</strong> {{ f.status }}</div>
+      </div>
+    </header>
+
+    <section class="guest-strip">
+      <div>
+        <div class="lbl">Billed To</div>
+        <strong>{{ f.guestName }}</strong>
+        <div>{{ f.guestEmail }} • {{ f.guestPhone }}</div>
+      </div>
+      <div>
+        <div class="lbl">Stay Details</div>
+        <strong>Room {{ f.roomNumber }}</strong>
+        <div>{{ f.checkInDate }} to {{ f.checkOutDate }}</div>
+      </div>
+    </section>
+
+    <table class="inv-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Category</th>
+          <th>Description</th>
+          <th class="num">Qty</th>
+          <th class="num">Unit Price</th>
+          <th class="num">Tax & Svc</th>
+          <th class="num">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (chg of f.charges; track chg.id) {
+          @if (!chg.isVoided) {
+            <tr>
+              <td>{{ chg.date.slice(0, 10) }}</td>
+              <td>{{ chg.category }}</td>
+              <td>{{ chg.description }}</td>
+              <td class="num">{{ chg.quantity }}</td>
+              <td class="num">{{ chg.unitPrice | currencyPhp }}</td>
+              <td class="num">{{ (chg.taxAmount + chg.serviceChargeAmount) | currencyPhp }}</td>
+              <td class="num">{{ chg.totalAmount | currencyPhp }}</td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+
+    <div class="inv-bottom">
+      <div class="payments-col">
+        <h4>Payments Applied</h4>
+        @if (f.payments.length === 0) {
+          <p class="muted">No payments recorded.</p>
+        } @else {
+          <ul>
+            @for (p of f.payments; track p.id) {
+              <li>
+                <span>{{ p.date.slice(0, 10) }} — {{ p.method }} ({{ p.referenceNumber || 'N/A' }})</span>
+                <strong>{{ p.amount | currencyPhp }}</strong>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      <div class="totals-col">
+        <div class="tot-row">
+          <span>Subtotal Charges</span>
+          <span>{{ f.subtotalCharges | currencyPhp }}</span>
+        </div>
+        <div class="tot-row">
+          <span>Service Charge (10%)</span>
+          <span>{{ f.totalServiceCharges | currencyPhp }}</span>
+        </div>
+        <div class="tot-row">
+          <span>VAT (12%)</span>
+          <span>{{ f.totalTaxes | currencyPhp }}</span>
+        </div>
+        <div class="tot-row grand">
+          <span>Total Charges</span>
+          <strong>{{ f.totalCharges | currencyPhp }}</strong>
+        </div>
+        <div class="tot-row">
+          <span>Less Payments</span>
+          <span>-{{ f.totalPayments | currencyPhp }}</span>
+        </div>
+        <div class="tot-row balance">
+          <span>Balance Due</span>
+          <strong>{{ f.balanceDue | currencyPhp }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <footer class="inv-footer">
+      <p>Thank you for staying with {{ hotel.hotelName }}. All amounts are in Philippine Pesos (PHP).</p>
+    </footer>
+  </article>
+}

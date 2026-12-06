@@ -1,0 +1,133 @@
+<app-page-header
+  title="Maintenance & Engineering Logs"
+  subtitle="Report room repairs, manage Out-of-Service holds, and track resolution"
+  [breadcrumbs]="[
+    { label: 'Housekeeping', route: '/housekeeping/board' },
+    { label: 'Maintenance Logs' }
+  ]"
+>
+  <a routerLink="/housekeeping/board" class="btn btn-secondary">Back to Housekeeping Board</a>
+</app-page-header>
+
+@if (feedback()) {
+  <div class="alert alert-info mb-4">{{ feedback() }}</div>
+}
+
+<div class="maint-grid">
+  <div class="card">
+    <div class="card-header">
+      <h3>Log Repair Ticket</h3>
+    </div>
+    <form [formGroup]="form" (ngSubmit)="submitTicket()" class="stack-form">
+      <div class="field">
+        <label for="mntRoom">Room</label>
+        <select id="mntRoom" formControlName="roomId">
+          @for (rm of rooms(); track rm.id) {
+            <option [value]="rm.id">Room {{ rm.roomNumber }} — {{ rm.roomTypeName }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="mntTitle">Issue Summary</label>
+        <input id="mntTitle" type="text" formControlName="title" placeholder="Leaking bathroom faucet" />
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="mntCat">Category</label>
+          <select id="mntCat" formControlName="category">
+            @for (c of categories; track c) {
+              <option [value]="c">{{ c }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label for="mntPrio">Priority</label>
+          <select id="mntPrio" formControlName="priority">
+            @for (p of priorities; track p) {
+              <option [value]="p">{{ p }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="mntTech">Assigned Technician</label>
+        <input id="mntTech" type="text" formControlName="assignedTechnician" />
+      </div>
+
+      <div class="field">
+        <label for="mntDesc">Detailed Description</label>
+        <textarea id="mntDesc" rows="3" formControlName="description"></textarea>
+      </div>
+
+      <label class="checkbox-row">
+        <input type="checkbox" formControlName="markOutOfService" />
+        <span>Place room Out-of-Service until resolved</span>
+      </label>
+
+      <button type="submit" class="btn btn-primary" [disabled]="form.invalid">Submit Ticket</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3>Active & Historical Tickets</h3>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Ticket</th>
+            <th>Room</th>
+            <th>Issue & Category</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th class="text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (t of tickets(); track t.id) {
+            <tr>
+              <td class="mono"><strong>{{ t.ticketNumber }}</strong></td>
+              <td><strong>{{ t.roomNumber }}</strong></td>
+              <td>
+                <div class="cell-primary">{{ t.title }}</div>
+                <div class="cell-sub">{{ t.category }} • Tech: {{ t.assignedTechnician }}</div>
+              </td>
+              <td><app-status-badge [status]="t.priority" /></td>
+              <td><app-status-badge [status]="t.status" /></td>
+              <td class="text-right">
+                <div class="row-actions">
+                  @if (t.status === MaintenanceStatus.Open) {
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-secondary"
+                      (click)="updateStatus(t, MaintenanceStatus.InProgress)"
+                    >
+                      Start Work
+                    </button>
+                  }
+                  @if (t.status !== MaintenanceStatus.Resolved) {
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-primary"
+                      (click)="updateStatus(t, MaintenanceStatus.Resolved)"
+                    >
+                      Resolve
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="empty-state">No maintenance tickets logged.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

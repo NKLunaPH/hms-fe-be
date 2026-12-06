@@ -1,0 +1,115 @@
+<app-page-header
+  title="Menu & Availability Management"
+  subtitle="Configure café, restaurant, and minibar items for the POS terminal"
+  [breadcrumbs]="[{ label: 'POS Terminal', route: '/pos/terminal' }, { label: 'Menu Management' }]"
+>
+  <a routerLink="/pos/terminal" class="btn btn-secondary">Back to POS Terminal</a>
+</app-page-header>
+
+@if (feedback()) {
+  <div class="alert alert-info mb-4">{{ feedback() }}</div>
+}
+
+<div class="menu-admin-grid">
+  <div class="card">
+    <div class="card-header">
+      <h3>{{ editingId() ? 'Edit Menu Item' : 'Add Menu Item' }}</h3>
+    </div>
+    <form [formGroup]="form" (ngSubmit)="save()" class="stack-form">
+      <div class="grid-2">
+        <div class="field">
+          <label for="mSku">SKU</label>
+          <input id="mSku" type="text" formControlName="sku" placeholder="MNS-04" />
+        </div>
+        <div class="field">
+          <label for="mCat">Category</label>
+          <select id="mCat" formControlName="category">
+            @for (c of categories; track c) {
+              <option [value]="c">{{ c }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="mName">Item Name</label>
+        <input id="mName" type="text" formControlName="name" placeholder="Grilled Pork Belly" />
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="mPrice">Price (PHP)</label>
+          <input id="mPrice" type="number" formControlName="price" />
+        </div>
+        <div class="field">
+          <label for="mPrep">Prep Time (min)</label>
+          <input id="mPrep" type="number" formControlName="prepTimeMinutes" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="mDesc">Description</label>
+        <textarea id="mDesc" rows="2" formControlName="description"></textarea>
+      </div>
+
+      <label class="checkbox-row">
+        <input type="checkbox" formControlName="isAvailable" />
+        <span>Available for ordering</span>
+      </label>
+
+      <div class="row-actions">
+        <button type="submit" class="btn btn-primary" [disabled]="form.invalid">
+          {{ editingId() ? 'Save Item' : 'Create Item' }}
+        </button>
+        @if (editingId()) {
+          <button type="button" class="btn btn-secondary" (click)="reset()">Cancel</button>
+        }
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3>Active Menu Catalog ({{ menuItems().length }})</h3>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>SKU</th>
+            <th>Item</th>
+            <th>Category</th>
+            <th>Price</th>
+            <th>Status</th>
+            <th class="text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of menuItems(); track item.id) {
+            <tr>
+              <td class="mono">{{ item.sku }}</td>
+              <td>
+                <div class="cell-primary">{{ item.name }}</div>
+                <div class="cell-sub">{{ item.prepTimeMinutes }} min prep</div>
+              </td>
+              <td>{{ item.category }}</td>
+              <td><strong>{{ item.price | currencyPhp }}</strong></td>
+              <td>
+                <app-status-badge [status]="item.isAvailable ? 'Available' : 'OutOfService'" />
+              </td>
+              <td class="text-right">
+                <div class="row-actions">
+                  <button type="button" class="btn btn-sm btn-secondary" (click)="toggleAvailability(item)">
+                    {{ item.isAvailable ? 'Disable' : 'Enable' }}
+                  </button>
+                  <button type="button" class="btn btn-sm btn-secondary" (click)="edit(item)">Edit</button>
+                  <button type="button" class="btn btn-sm btn-danger" (click)="remove(item)">Delete</button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

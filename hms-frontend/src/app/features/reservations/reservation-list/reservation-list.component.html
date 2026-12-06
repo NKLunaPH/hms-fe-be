@@ -1,0 +1,108 @@
+<app-page-header
+  title="Reservations & Front Desk"
+  subtitle="Manage arrivals, departures, active stays, and booking confirmations"
+  [breadcrumbs]="[{ label: 'Dashboard', route: '/dashboard' }, { label: 'Reservations' }]"
+>
+  <a routerLink="/reservations/create" class="btn btn-primary">+ New Reservation</a>
+</app-page-header>
+
+@if (feedback()) {
+  <div class="alert alert-info mb-4">{{ feedback() }}</div>
+}
+
+<div class="tabs mb-3">
+  <button type="button" class="tab-btn" [class.active]="activeTab() === 'all'" (click)="activeTab.set('all')">
+    All Bookings
+  </button>
+  <button type="button" class="tab-btn" [class.active]="activeTab() === 'arrivals'" (click)="activeTab.set('arrivals')">
+    Arrivals Today
+  </button>
+  <button type="button" class="tab-btn" [class.active]="activeTab() === 'departures'" (click)="activeTab.set('departures')">
+    Departures Today
+  </button>
+  <button type="button" class="tab-btn" [class.active]="activeTab() === 'inhouse'" (click)="activeTab.set('inhouse')">
+    Active Stays
+  </button>
+  <button type="button" class="tab-btn" [class.active]="activeTab() === 'upcoming'" (click)="activeTab.set('upcoming')">
+    Confirmed
+  </button>
+</div>
+
+<div class="card mb-4">
+  <div class="filter-bar">
+    <input
+      type="search"
+      placeholder="Search confirmation code, guest name, or room number..."
+      [ngModel]="searchQuery()"
+      (ngModelChange)="searchQuery.set($event)"
+    />
+    <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+      <option value="">All Statuses</option>
+      @for (st of [
+        ReservationStatus.Pending,
+        ReservationStatus.Confirmed,
+        ReservationStatus.CheckedIn,
+        ReservationStatus.CheckedOut,
+        ReservationStatus.Cancelled
+      ]; track st) {
+        <option [value]="st">{{ st }}</option>
+      }
+    </select>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Conf #</th>
+          <th>Guest</th>
+          <th>Room</th>
+          <th>Stay Dates</th>
+          <th>Total Room</th>
+          <th>Status</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (res of filteredReservations(); track res.id) {
+          <tr>
+            <td class="mono"><strong>{{ res.confirmationCode }}</strong></td>
+            <td>
+              <div class="cell-primary">{{ res.guestName }}</div>
+              <div class="cell-sub">{{ res.source }} • {{ res.adults }}A {{ res.children }}C</div>
+            </td>
+            <td>
+              <strong>{{ res.roomNumber }}</strong>
+              <div class="cell-sub">{{ res.roomTypeName }}</div>
+            </td>
+            <td>
+              <div>{{ res.checkInDate }} → {{ res.checkOutDate }}</div>
+              <div class="cell-sub">{{ res.nights }} night{{ res.nights > 1 ? 's' : '' }}</div>
+            </td>
+            <td>{{ res.totalRoomCharge | currencyPhp }}</td>
+            <td><app-status-badge [status]="res.status" /></td>
+            <td class="text-right">
+              <div class="row-actions">
+                @if (res.status === ReservationStatus.Confirmed || res.status === ReservationStatus.Pending) {
+                  <button type="button" class="btn btn-sm btn-primary" (click)="quickCheckIn(res)">
+                    Check In
+                  </button>
+                }
+                <a [routerLink]="['/reservations', res.id]" class="btn btn-sm btn-secondary">Manage</a>
+                @if (res.folioId) {
+                  <a [routerLink]="['/folios', res.folioId]" class="btn btn-sm btn-secondary">Folio</a>
+                }
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="7" class="empty-state">No reservations found for this filter.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

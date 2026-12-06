@@ -1,0 +1,98 @@
+<app-page-header
+  title="Occupancy, ADR & RevPAR Report"
+  subtitle="Analyze property utilization, Average Daily Rate, and Revenue Per Available Room"
+  [breadcrumbs]="[{ label: 'Dashboard', route: '/dashboard' }, { label: 'Occupancy Report' }]"
+>
+  <a routerLink="/reports/revenue" class="btn btn-secondary">Revenue Report</a>
+  <button type="button" class="btn btn-primary" (click)="exportCsv()">Export CSV</button>
+</app-page-header>
+
+<div class="card mb-4">
+  <div class="range-bar">
+    <div class="field">
+      <label for="occStart">Start Date</label>
+      <input id="occStart" type="date" [ngModel]="startDate()" (ngModelChange)="startDate.set($event)" />
+    </div>
+    <div class="field">
+      <label for="occEnd">End Date</label>
+      <input id="occEnd" type="date" [ngModel]="endDate()" (ngModelChange)="endDate.set($event)" />
+    </div>
+    <button type="button" class="btn btn-primary" (click)="loadReport()">Run Report</button>
+  </div>
+</div>
+
+@if (report(); as rep) {
+  <section class="kpi-grid mb-4">
+    <div class="kpi-box">
+      <span>Average Occupancy</span>
+      <strong>{{ rep.averageOccupancyRate }}%</strong>
+      <small>{{ rep.totalRoomNightsSold }} room nights sold</small>
+    </div>
+    <div class="kpi-box">
+      <span>Average Daily Rate (ADR)</span>
+      <strong>{{ rep.averageAdr | currencyPhp }}</strong>
+      <small>Across sold room nights</small>
+    </div>
+    <div class="kpi-box">
+      <span>RevPAR</span>
+      <strong>{{ rep.averageRevPar | currencyPhp }}</strong>
+      <small>Revenue per sellable room</small>
+    </div>
+    <div class="kpi-box dark">
+      <span>Total Room Revenue</span>
+      <strong>{{ rep.totalRoomRevenue | currencyPhp }}</strong>
+      <small>{{ rep.startDate }} to {{ rep.endDate }}</small>
+    </div>
+  </section>
+
+  <div class="card mb-4">
+    <div class="card-header">
+      <h3>Daily Occupancy Trend</h3>
+    </div>
+    <div class="bar-chart">
+      @for (d of rep.dailyBreakdown; track d.date) {
+        <div class="bar-row">
+          <div class="bar-date">{{ d.date }}</div>
+          <div class="bar-track">
+            <div class="bar-fill" [style.width.%]="d.occupancyRate"></div>
+          </div>
+          <div class="bar-val">{{ d.occupancyRate }}% ({{ d.occupiedRooms }}/{{ d.totalRooms }})</div>
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3>Daily Performance Breakdown</h3>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Occupied / Total</th>
+            <th>OOS</th>
+            <th>Occupancy %</th>
+            <th>Room Revenue</th>
+            <th>ADR</th>
+            <th>RevPAR</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of rep.dailyBreakdown; track d.date) {
+            <tr>
+              <td class="mono">{{ d.date }}</td>
+              <td>{{ d.occupiedRooms }} / {{ d.totalRooms }}</td>
+              <td>{{ d.outOfServiceRooms }}</td>
+              <td><strong>{{ d.occupancyRate }}%</strong></td>
+              <td>{{ d.roomRevenue | currencyPhp }}</td>
+              <td>{{ d.adr | currencyPhp }}</td>
+              <td>{{ d.revPar | currencyPhp }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}

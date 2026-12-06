@@ -1,0 +1,173 @@
+@if (reservation(); as res) {
+  <app-page-header
+    [title]="'Reservation ' + res.confirmationCode"
+    [subtitle]="res.guestName + ' • Room ' + res.roomNumber + ' (' + res.roomTypeName + ')'"
+    [breadcrumbs]="[
+      { label: 'Reservations', route: '/reservations' },
+      { label: res.confirmationCode }
+    ]"
+  >
+    @if (res.folioId) {
+      <a [routerLink]="['/folios', res.folioId]" class="btn btn-secondary">Open Guest Folio</a>
+    }
+    <a routerLink="/reservations" class="btn btn-secondary">All Reservations</a>
+  </app-page-header>
+
+  @if (feedback()) {
+    <div class="alert alert-info mb-4">{{ feedback() }}</div>
+  }
+  @if (errorMsg()) {
+    <div class="alert alert-danger mb-4">{{ errorMsg() }}</div>
+  }
+
+  <div class="detail-grid">
+    <div class="card">
+      <div class="card-header">
+        <h3>Stay Information</h3>
+        <app-status-badge [status]="res.status" />
+      </div>
+
+      <div class="kv-grid">
+        <div class="kv-item">
+          <span class="k">Guest Name</span>
+          <strong class="v">{{ res.guestName }}</strong>
+        </div>
+        <div class="kv-item">
+          <span class="k">Contact</span>
+          <strong class="v">{{ res.guestEmail }} • {{ res.guestPhone }}</strong>
+        </div>
+        <div class="kv-item">
+          <span class="k">Assigned Room</span>
+          <strong class="v">Room {{ res.roomNumber }} — {{ res.roomTypeName }}</strong>
+        </div>
+        <div class="kv-item">
+          <span class="k">Stay Dates</span>
+          <strong class="v">{{ res.checkInDate }} to {{ res.checkOutDate }} ({{ res.nights }} nights)</strong>
+        </div>
+        <div class="kv-item">
+          <span class="k">Occupancy</span>
+          <strong class="v">{{ res.adults }} Adults, {{ res.children }} Children</strong>
+        </div>
+        <div class="kv-item">
+          <span class="k">Booking Source</span>
+          <strong class="v">{{ res.source }}</strong>
+        </div>
+        <div class="kv-item">
+          <span class="k">Nightly Rate</span>
+          <strong class="v">{{ res.nightlyRate | currencyPhp }}</strong>
+        </div>
+        <div class="kv-item">
+          <span class="k">Total Room Charge</span>
+          <strong class="v">{{ res.totalRoomCharge | currencyPhp }}</strong>
+        </div>
+      </div>
+
+      @if (res.specialRequests) {
+        <div class="notes-box mt-3">
+          <div class="label">Special Requests / Notes</div>
+          <p>{{ res.specialRequests }}</p>
+        </div>
+      }
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3>Front Desk Actions</h3>
+      </div>
+
+      <div class="action-stack">
+        @if (res.status === ReservationStatus.Confirmed || res.status === ReservationStatus.Pending) {
+          <button type="button" class="btn btn-primary" (click)="checkIn()">
+            Check In Guest Now
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="openMovePanel()">
+            Reassign / Move Room
+          </button>
+          <button type="button" class="btn btn-danger" (click)="confirmAction.set('cancel')">
+            Cancel Reservation
+          </button>
+        }
+
+        @if (res.status === ReservationStatus.CheckedIn) {
+          <button type="button" class="btn btn-primary" (click)="confirmAction.set('checkout')">
+            Complete Check-Out
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="openMovePanel()">
+            Move Guest to Another Room
+          </button>
+          @if (res.folioId) {
+            <a [routerLink]="['/folios', res.folioId]" class="btn btn-secondary">
+              Settle Folio & Print Invoice
+            </a>
+          }
+        }
+
+        @if (res.status === ReservationStatus.CheckedOut || res.status === ReservationStatus.Cancelled) {
+          <p class="muted">This reservation is closed. You may still review the linked folio record.</p>
+          @if (res.folioId) {
+            <a [routerLink]="['/folios', res.folioId]" class="btn btn-secondary">View Folio Statement</a>
+          }
+        }
+      </div>
+
+      @if (showMovePanel()) {
+        <div class="move-box mt-4">
+          <h4>Room Move</h4>
+          @if (availableMoveRooms().length === 0) {
+            <p class="muted">No vacant ready rooms available for move.</p>
+          } @else {
+            <div class="field mb-2">
+              <label for="moveRoom">Target Ready Room</label>
+              <select
+                id="moveRoom"
+                [ngModel]="selectedMoveRoomId()"
+                (ngModelChange)="selectedMoveRoomId.set($event)"
+              >
+                @for (rm of availableMoveRooms(); track rm.id) {
+                  <option [value]="rm.id">Room {{ rm.roomNumber }} — {{ rm.roomTypeName }}</option>
+                }
+              </select>
+            </div>
+            <div class="field mb-3">
+              <label for="moveReason">Reason for Move</label>
+              <input
+                id="moveReason"
+                type="text"
+                [ngModel]="moveReason()"
+                (ngModelChange)="moveReason.set($event)"
+              />
+            </div>
+            <div class="row-actions">
+              <button type="button" class="btn btn-sm btn-primary" (click)="submitRoomMove()">
+                Confirm Move
+              </button>
+              <button type="button" class="btn btn-sm btn-secondary" (click)="showMovePanel.set(false)">
+                Cancel
+              </button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  <app-confirm-dialog
+    [open]="confirmAction() === 'checkout'"
+    title="Confirm Guest Check-Out"
+    [message]="'Check out ' + res.guestName + ' from Room ' + res.roomNumber + '? The room will be marked Dirty and queued for housekeeping.'"
+    confirmLabel="Complete Check-Out"
+    tone="primary"
+    (confirmed)="executeConfirmedAction()"
+    (cancelled)="confirmAction.set(null)"
+  />
+
+  <app-confirm-dialog
+    [open]="confirmAction() === 'cancel'"
+    title="Cancel Reservation"
+    [message]="'Cancel booking ' + res.confirmationCode + ' for ' + res.guestName + '? This will void the linked folio.'"
+    confirmLabel="Cancel Booking"
+    tone="danger"
+    (confirmed)="executeConfirmedAction()"
+    (cancelled)="confirmAction.set(null)"
+  />
+}

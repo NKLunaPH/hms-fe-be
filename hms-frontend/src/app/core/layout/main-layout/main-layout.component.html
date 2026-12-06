@@ -1,0 +1,74 @@
+<div class="pms-shell">
+  @if (sidebarOpen()) {
+    <div class="sidebar-overlay" (click)="closeSidebar()"></div>
+  }
+
+  <aside class="sidebar" [class.open]="sidebarOpen()">
+    <div class="brand">
+      <div class="brand-crest">A</div>
+      <div class="brand-text">
+        <span class="brand-title">{{ hotelName }}</span>
+        <span class="brand-sub">Property Management</span>
+      </div>
+    </div>
+
+    <nav class="nav-scroll">
+      @for (group of visibleNavGroups(); track group.heading) {
+        <div class="nav-group">
+          <div class="nav-heading">{{ group.heading }}</div>
+          @for (item of group.items; track item.route) {
+            <a
+              [routerLink]="item.route"
+              routerLinkActive="active"
+              [routerLinkActiveOptions]="{ exact: false }"
+              class="nav-link"
+              (click)="closeSidebar()"
+            >
+              <span class="nav-dot"></span>
+              <span>{{ item.label }}</span>
+            </a>
+          }
+        </div>
+      }
+    </nav>
+
+    <div class="sidebar-footer">
+      <button type="button" class="btn-reset" (click)="resetDemo()">
+        Reset Demo Data
+      </button>
+      <div class="user-card">
+        <div class="avatar">{{ user()?.avatarInitials ?? 'ST' }}</div>
+        <div class="user-meta">
+          <div class="user-name">{{ user()?.fullName }}</div>
+          <div class="user-role">{{ roleLabel() }}</div>
+        </div>
+        <button type="button" class="btn-logout" (click)="logout()" title="End Shift / Sign Out">
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="menu-toggle" (click)="toggleSidebar()" aria-label="Toggle Menu">
+          ☰
+        </button>
+        <div class="shift-pill">
+          <span class="live-dot"></span>
+          <span>Live Property Desk • {{ todayLabel }}</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <span class="dept-chip">{{ user()?.department }}</span>
+        <span class="role-chip">{{ roleLabel() }}</span>
+      </div>
+    </header>
+
+    <main class="content-area">
+      <router-outlet />
+    </main>
+  </div>
+</div>

@@ -1,0 +1,57 @@
+@if (open()) {
+  <div class="modal-backdrop" (click)="closed.emit()">
+    <div class="modal-card pay-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3>Record Guest Payment</h3>
+          <p class="sub">Outstanding Balance: <strong>{{ balanceDue() | currencyPhp }}</strong></p>
+        </div>
+        <button type="button" class="icon-close" (click)="closed.emit()">×</button>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <div class="modal-body stack-form">
+          @if (errorMsg()) {
+            <div class="alert alert-danger">{{ errorMsg() }}</div>
+          }
+
+          <div class="field">
+            <label for="payMethod">Payment Method</label>
+            <select id="payMethod" formControlName="method">
+              @for (m of methods; track m) {
+                <option [value]="m">{{ m }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="payAmount">Amount (PHP)</label>
+            <input id="payAmount" type="number" step="0.01" formControlName="amount" />
+          </div>
+
+          <div class="field">
+            <label for="payRef">Reference / Auth Number</label>
+            <input
+              id="payRef"
+              type="text"
+              formControlName="referenceNumber"
+              placeholder="Card approval #, GCash ref, Bank slip..."
+            />
+          </div>
+
+          <div class="field">
+            <label for="payNotes">Remarks</label>
+            <input id="payNotes" type="text" formControlName="notes" placeholder="Optional settlement note" />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closed.emit()">Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="form.invalid || submitting()">
+            {{ submitting() ? 'Recording...' : 'Post Payment' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

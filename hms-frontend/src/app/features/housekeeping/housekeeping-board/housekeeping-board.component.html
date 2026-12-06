@@ -1,0 +1,170 @@
+<app-page-header
+  title="Housekeeping Board"
+  subtitle="Track dirty rooms, cleaning progress, supervisor inspection, and staff assignment"
+  [breadcrumbs]="[{ label: 'Dashboard', route: '/dashboard' }, { label: 'Housekeeping' }]"
+>
+  <a routerLink="/housekeeping/maintenance" class="btn btn-secondary">Maintenance Logs</a>
+  <button type="button" class="btn btn-primary" (click)="showNewModal.set(true)">
+    + Schedule Cleaning
+  </button>
+</app-page-header>
+
+@if (feedback()) {
+  <div class="alert alert-info mb-4">{{ feedback() }}</div>
+}
+
+<div class="hk-stats mb-4">
+  <button type="button" class="stat-chip" [class.active]="statusFilter() === ''" (click)="statusFilter.set('')">
+    All Tasks <strong>{{ tasks().length }}</strong>
+  </button>
+  <button type="button" class="stat-chip" [class.active]="statusFilter() === HousekeepingStatus.Pending" (click)="statusFilter.set(HousekeepingStatus.Pending)">
+    Pending / Dirty <strong>{{ counts().pending }}</strong>
+  </button>
+  <button type="button" class="stat-chip" [class.active]="statusFilter() === HousekeepingStatus.InProgress" (click)="statusFilter.set(HousekeepingStatus.InProgress)">
+    Cleaning In Progress <strong>{{ counts().inProgress }}</strong>
+  </button>
+  <button type="button" class="stat-chip" [class.active]="statusFilter() === HousekeepingStatus.Completed" (click)="statusFilter.set(HousekeepingStatus.Completed)">
+    Awaiting Inspection <strong>{{ counts().completed }}</strong>
+  </button>
+  <button type="button" class="stat-chip" [class.active]="statusFilter() === HousekeepingStatus.Inspected" (click)="statusFilter.set(HousekeepingStatus.Inspected)">
+    Inspected & Ready <strong>{{ counts().inspected }}</strong>
+  </button>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Room</th>
+          <th>Task Type</th>
+          <th>Priority</th>
+          <th>Assigned Attendant</th>
+          <th>Status</th>
+          <th>Notes</th>
+          <th class="text-right">Workflow</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (task of filteredTasks(); track task.id) {
+          <tr>
+            <td>
+              <strong>Room {{ task.roomNumber }}</strong>
+              <div class="cell-sub">Floor {{ task.floor }} • {{ task.roomTypeName }}</div>
+            </td>
+            <td>{{ task.taskType }}</td>
+            <td><app-status-badge [status]="task.priority" /></td>
+            <td>
+              <select
+                class="compact-select"
+                [ngModel]="task.assignedStaffName || 'Unassigned'"
+                (ngModelChange)="assignStaff(task, $event)"
+              >
+                @for (staff of staffList; track staff) {
+                  <option [value]="staff">{{ staff }}</option>
+                }
+              </select>
+            </td>
+            <td><app-status-badge [status]="task.status" /></td>
+            <td class="notes-col">{{ task.notes || '—' }}</td>
+            <td class="text-right">
+              <div class="row-actions">
+                @if (task.status === HousekeepingStatus.Pending) {
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-primary"
+                    (click)="advanceStatus(task, HousekeepingStatus.InProgress)"
+                  >
+                    Start Clean
+                  </button>
+                }
+                @if (task.status === HousekeepingStatus.InProgress) {
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-primary"
+                    (click)="advanceStatus(task, HousekeepingStatus.Completed)"
+                  >
+                    Mark Cleaned
+                  </button>
+                }
+                @if (task.status === HousekeepingStatus.Completed) {
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-primary"
+                    (click)="advanceStatus(task, HousekeepingStatus.Inspected)"
+                  >
+                    Approve & Release Room
+                  </button>
+                }
+                @if (task.status === HousekeepingStatus.Inspected) {
+                  <span class="done-text">Room Available</span>
+                }
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="7" class="empty-state">No housekeeping tasks match this filter.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (showNewModal()) {
+  <div class="modal-backdrop" (click)="showNewModal.set(false)">
+    <div class="modal-card hk-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Schedule Housekeeping Task</h3>
+        <button type="button" class="icon-close" (click)="showNewModal.set(false)">×</button>
+      </div>
+      <form [formGroup]="form" (ngSubmit)="createTask()">
+        <div class="modal-body stack-form">
+          <div class="field">
+            <label for="hkRoom">Room</label>
+            <select id="hkRoom" formControlName="roomId">
+              @for (rm of rooms(); track rm.id) {
+                <option [value]="rm.id">Room {{ rm.roomNumber }} ({{ rm.status }})</option>
+              }
+            </select>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="hkType">Task Type</label>
+              <select id="hkType" formControlName="taskType">
+                @for (t of taskTypes; track t) {
+                  <option [value]="t">{{ t }}</option>
+                }
+              </select>
+            </div>
+            <div class="field">
+              <label for="hkPrio">Priority</label>
+              <select id="hkPrio" formControlName="priority">
+                @for (p of priorities; track p) {
+                  <option [value]="p">{{ p }}</option>
+                }
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="hkStaff">Assign Attendant</label>
+            <select id="hkStaff" formControlName="assignedStaffName">
+              @for (s of staffList; track s) {
+                <option [value]="s">{{ s }}</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label for="hkNotes">Instructions</label>
+            <input id="hkNotes" type="text" formControlName="notes" placeholder="Extra amenities, deep clean..." />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="showNewModal.set(false)">Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="form.invalid">Create Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

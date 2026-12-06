@@ -1,0 +1,209 @@
+<app-page-header
+  title="Operations Dashboard"
+  subtitle="Real-time property overview, arrivals, departures, and revenue metrics"
+>
+  <a
+    *appHasRole="[UserRole.Admin, UserRole.FrontDesk]"
+    routerLink="/reservations/create"
+    class="btn btn-primary"
+  >
+    + New Reservation
+  </a>
+  <a routerLink="/rooms/rack" class="btn btn-secondary">Open Room Rack</a>
+</app-page-header>
+
+@if (actionMessage()) {
+  <div class="alert alert-info mb-4">{{ actionMessage() }}</div>
+}
+
+@if (summary(); as s) {
+  <section class="kpi-grid">
+    <div class="kpi-card highlight">
+      <div class="kpi-label">Occupancy Rate</div>
+      <div class="kpi-value">{{ s.occupancyRate }}%</div>
+      <div class="kpi-meta">{{ s.occupiedRooms }} of {{ s.totalSellableRooms }} sellable rooms</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-label">Today's Arrivals / Departures</div>
+      <div class="kpi-value">{{ s.arrivalsTodayCount }} / {{ s.departuresTodayCount }}</div>
+      <div class="kpi-meta">{{ s.inHouseGuestsCount }} in-house guests currently</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-label">Room Readiness</div>
+      <div class="kpi-value">{{ s.availableRooms }} Ready</div>
+      <div class="kpi-meta">{{ s.dirtyRooms }} dirty/cleaning • {{ s.outOfServiceRooms }} OOS</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-label">Today's Revenue</div>
+      <div class="kpi-value">{{ s.todayRevenue | currencyPhp }}</div>
+      <div class="kpi-meta">ADR {{ s.adr | currencyPhp }} • RevPAR {{ s.revPar | currencyPhp }}</div>
+    </div>
+  </section>
+}
+
+<section class="dashboard-columns">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3>Today's Expected Arrivals</h3>
+        <p class="card-sub">Confirmed guests scheduled to check in today</p>
+      </div>
+      <a routerLink="/reservations" class="link-action">View all</a>
+    </div>
+
+    @if (todaysArrivals().length === 0) {
+      <div class="empty-state">No pending arrivals remaining for today.</div>
+    } @else {
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Guest</th>
+              <th>Room</th>
+              <th>Nights</th>
+              <th>Status</th>
+              <th class="text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (res of todaysArrivals(); track res.id) {
+              <tr>
+                <td>
+                  <div class="cell-primary">{{ res.guestName }}</div>
+                  <div class="cell-sub">{{ res.confirmationCode }} • {{ res.source }}</div>
+                </td>
+                <td>
+                  <span class="room-tag">{{ res.roomNumber }}</span>
+                  <div class="cell-sub">{{ res.roomTypeName }}</div>
+                </td>
+                <td>{{ res.nights }}n</td>
+                <td><app-status-badge [status]="res.status" /></td>
+                <td class="text-right">
+                  <div class="row-actions">
+                    <button
+                      *appHasRole="[UserRole.Admin, UserRole.FrontDesk]"
+                      type="button"
+                      class="btn btn-sm btn-primary"
+                      (click)="quickCheckIn(res)"
+                    >
+                      Check In
+                    </button>
+                    <a [routerLink]="['/reservations', res.id]" class="btn btn-sm btn-secondary">
+                      Open
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3>Today's Scheduled Departures</h3>
+        <p class="card-sub">Checked-in guests due out today</p>
+      </div>
+      <a routerLink="/folios" class="link-action">Folios</a>
+    </div>
+
+    @if (todaysDepartures().length === 0) {
+      <div class="empty-state">No scheduled departures remaining today.</div>
+    } @else {
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Guest</th>
+              <th>Room</th>
+              <th>Rate/Night</th>
+              <th>Status</th>
+              <th class="text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (res of todaysDepartures(); track res.id) {
+              <tr>
+                <td>
+                  <div class="cell-primary">{{ res.guestName }}</div>
+                  <div class="cell-sub">{{ res.confirmationCode }}</div>
+                </td>
+                <td>
+                  <span class="room-tag">{{ res.roomNumber }}</span>
+                  <div class="cell-sub">{{ res.roomTypeName }}</div>
+                </td>
+                <td>{{ res.nightlyRate | currencyPhp }}</td>
+                <td><app-status-badge [status]="res.status" /></td>
+                <td class="text-right">
+                  <div class="row-actions">
+                    @if (res.folioId) {
+                      <a [routerLink]="['/folios', res.folioId]" class="btn btn-sm btn-secondary">
+                        Folio
+                      </a>
+                    }
+                    <a [routerLink]="['/reservations', res.id]" class="btn btn-sm btn-primary">
+                      Check Out
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</section>
+
+<section class="card mt-4">
+  <div class="card-header">
+    <div>
+      <h3>Currently In-House Stays</h3>
+      <p class="card-sub">Active occupied rooms across the property</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Confirmation</th>
+          <th>Guest</th>
+          <th>Room</th>
+          <th>Check-In</th>
+          <th>Check-Out</th>
+          <th>Total Room</th>
+          <th class="text-right">Links</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (stay of inHouseStays(); track stay.id) {
+          <tr>
+            <td class="mono">{{ stay.confirmationCode }}</td>
+            <td>
+              <div class="cell-primary">{{ stay.guestName }}</div>
+              <div class="cell-sub">{{ stay.guestPhone }}</div>
+            </td>
+            <td><strong>{{ stay.roomNumber }}</strong> — {{ stay.roomTypeName }}</td>
+            <td>{{ stay.checkInDate }}</td>
+            <td>{{ stay.checkOutDate }}</td>
+            <td>{{ stay.totalRoomCharge | currencyPhp }}</td>
+            <td class="text-right">
+              <div class="row-actions">
+                <a [routerLink]="['/reservations', stay.id]" class="btn btn-sm btn-secondary">Stay</a>
+                @if (stay.folioId) {
+                  <a [routerLink]="['/folios', stay.folioId]" class="btn btn-sm btn-secondary">Folio</a>
+                }
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

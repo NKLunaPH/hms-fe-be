@@ -1,0 +1,224 @@
+<app-page-header
+  title="Room Inventory & Categories"
+  subtitle="Admin configuration for room types, nightly rack rates, and physical rooms"
+  [breadcrumbs]="[{ label: 'Rooms', route: '/rooms/rack' }, { label: 'Setup' }]"
+>
+  <a routerLink="/rooms/rack" class="btn btn-secondary">Back to Room Rack</a>
+</app-page-header>
+
+@if (message()) {
+  <div class="alert alert-info mb-4">{{ message() }}</div>
+}
+
+<div class="tabs mb-4">
+  <button
+    type="button"
+    class="tab-btn"
+    [class.active]="activeTab() === 'rooms'"
+    (click)="activeTab.set('rooms')"
+  >
+    Physical Rooms ({{ rooms().length }})
+  </button>
+  <button
+    type="button"
+    class="tab-btn"
+    [class.active]="activeTab() === 'types'"
+    (click)="activeTab.set('types')"
+  >
+    Room Types & Rates ({{ roomTypes().length }})
+  </button>
+</div>
+
+@if (activeTab() === 'rooms') {
+  <div class="setup-grid">
+    <div class="card">
+      <div class="card-header">
+        <h3>{{ editingRoomId() ? 'Edit Room' : 'Add Physical Room' }}</h3>
+      </div>
+      <form [formGroup]="roomForm" (ngSubmit)="saveRoom()" class="stack-form">
+        <div class="form-row">
+          <div class="field">
+            <label for="rmNum">Room Number</label>
+            <input id="rmNum" type="text" formControlName="roomNumber" placeholder="e.g., 305" />
+          </div>
+          <div class="field">
+            <label for="rmFloor">Floor</label>
+            <input id="rmFloor" type="number" formControlName="floor" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="rmType">Room Category</label>
+          <select id="rmType" formControlName="roomTypeId">
+            @for (rt of roomTypes(); track rt.id) {
+              <option [value]="rt.id">{{ rt.code }} — {{ rt.name }} ({{ rt.baseRate | currencyPhp }})</option>
+            }
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="rmStatus">Initial Status</label>
+          <select id="rmStatus" formControlName="status">
+            @for (st of statuses; track st) {
+              <option [value]="st">{{ st }}</option>
+            }
+          </select>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" formControlName="isSmoking" />
+          <span>Smoking allowed</span>
+        </label>
+
+        <div class="field">
+          <label for="rmNotes">Notes</label>
+          <input id="rmNotes" type="text" formControlName="notes" placeholder="Connecting door, corner view..." />
+        </div>
+
+        <div class="row-actions">
+          <button type="submit" class="btn btn-primary" [disabled]="roomForm.invalid">
+            {{ editingRoomId() ? 'Update Room' : 'Add Room' }}
+          </button>
+          @if (editingRoomId()) {
+            <button type="button" class="btn btn-secondary" (click)="resetRoomForm()">Cancel</button>
+          }
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3>Room Directory</h3>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Room</th>
+              <th>Floor</th>
+              <th>Category</th>
+              <th>Rate</th>
+              <th>Status</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (room of rooms(); track room.id) {
+              <tr>
+                <td><strong>{{ room.roomNumber }}</strong></td>
+                <td>Floor {{ room.floor }}</td>
+                <td>{{ room.roomTypeName }}</td>
+                <td>{{ room.baseRate | currencyPhp }}</td>
+                <td><app-status-badge [status]="room.status" /></td>
+                <td class="text-right">
+                  <div class="row-actions">
+                    <button type="button" class="btn btn-sm btn-secondary" (click)="editRoom(room)">Edit</button>
+                    <button type="button" class="btn btn-sm btn-danger" (click)="deleteRoom(room)">Delete</button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+} @else {
+  <div class="setup-grid">
+    <div class="card">
+      <div class="card-header">
+        <h3>{{ editingTypeId() ? 'Edit Room Type' : 'New Room Category' }}</h3>
+      </div>
+      <form [formGroup]="typeForm" (ngSubmit)="saveRoomType()" class="stack-form">
+        <div class="form-row">
+          <div class="field">
+            <label for="rtCode">Code</label>
+            <input id="rtCode" type="text" formControlName="code" placeholder="DLX" />
+          </div>
+          <div class="field">
+            <label for="rtRate">Base Rate (PHP)</label>
+            <input id="rtRate" type="number" formControlName="baseRate" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="rtName">Category Name</label>
+          <input id="rtName" type="text" formControlName="name" placeholder="Deluxe King Suite" />
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="rtOcc">Max Occupancy</label>
+            <input id="rtOcc" type="number" formControlName="maxOccupancy" />
+          </div>
+          <div class="field">
+            <label for="rtArea">Area (sqm)</label>
+            <input id="rtArea" type="number" formControlName="areaSqm" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="rtBed">Bed Configuration</label>
+          <input id="rtBed" type="text" formControlName="bedConfiguration" />
+        </div>
+
+        <div class="field">
+          <label for="rtDesc">Description</label>
+          <textarea id="rtDesc" rows="2" formControlName="description"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="rtAmenities">Amenities (comma-separated)</label>
+          <input id="rtAmenities" type="text" formControlName="amenitiesCsv" />
+        </div>
+
+        <div class="row-actions">
+          <button type="submit" class="btn btn-primary" [disabled]="typeForm.invalid">
+            {{ editingTypeId() ? 'Update Category' : 'Create Category' }}
+          </button>
+          @if (editingTypeId()) {
+            <button type="button" class="btn btn-secondary" (click)="resetTypeForm()">Cancel</button>
+          }
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3>Configured Room Categories</h3>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Name & Beds</th>
+              <th>Rate</th>
+              <th>Capacity</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (rt of roomTypes(); track rt.id) {
+              <tr>
+                <td class="mono"><strong>{{ rt.code }}</strong></td>
+                <td>
+                  <div class="cell-primary">{{ rt.name }}</div>
+                  <div class="cell-sub">{{ rt.bedConfiguration }} • {{ rt.areaSqm }} sqm</div>
+                </td>
+                <td>{{ rt.baseRate | currencyPhp }}</td>
+                <td>{{ rt.maxOccupancy }} guests</td>
+                <td class="text-right">
+                  <div class="row-actions">
+                    <button type="button" class="btn btn-sm btn-secondary" (click)="editRoomType(rt)">Edit</button>
+                    <button type="button" class="btn btn-sm btn-danger" (click)="deleteRoomType(rt)">Delete</button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+}

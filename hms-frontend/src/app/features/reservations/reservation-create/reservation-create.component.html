@@ -1,0 +1,172 @@
+<app-page-header
+  title="Create New Reservation"
+  subtitle="Search live date-range room availability and assign guest details"
+  [breadcrumbs]="[
+    { label: 'Reservations', route: '/reservations' },
+    { label: 'New Booking' }
+  ]"
+>
+  <a routerLink="/reservations" class="btn btn-secondary">Back to Reservations</a>
+</app-page-header>
+
+@if (errorMsg()) {
+  <div class="alert alert-danger mb-4">{{ errorMsg() }}</div>
+}
+
+<div class="card mb-4">
+  <form [formGroup]="searchForm" (ngSubmit)="searchAvailability()" class="availability-bar">
+    <div class="field">
+      <label for="checkIn">Check-In Date</label>
+      <input id="checkIn" type="date" formControlName="checkInDate" />
+    </div>
+    <div class="field">
+      <label for="checkOut">Check-Out Date</label>
+      <input id="checkOut" type="date" formControlName="checkOutDate" />
+    </div>
+    <div class="field">
+      <label for="rtFilter">Room Category</label>
+      <select id="rtFilter" formControlName="roomTypeId">
+        <option value="">All Categories</option>
+        @for (rt of roomTypes(); track rt.id) {
+          <option [value]="rt.id">{{ rt.name }} ({{ rt.baseRate | currencyPhp }})</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="guestsCnt">Guests</label>
+      <input id="guestsCnt" type="number" min="1" formControlName="guestsCount" />
+    </div>
+    <div class="search-btn-wrap">
+      <button type="submit" class="btn btn-primary" [disabled]="searching()">
+        {{ searching() ? 'Searching...' : 'Search Availability' }}
+      </button>
+    </div>
+  </form>
+</div>
+
+<div class="booking-layout">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3>Available Rooms ({{ availableRooms().length }})</h3>
+        <p class="card-sub">Select a room for {{ nights() }} night{{ nights() > 1 ? 's' : '' }}</p>
+      </div>
+    </div>
+
+    @if (availableRooms().length === 0) {
+      <div class="empty-state">No rooms available for the selected dates or criteria.</div>
+    } @else {
+      <div class="room-picker-grid">
+        @for (room of availableRooms(); track room.id) {
+          <div
+            class="room-option"
+            [class.selected]="selectedRoom()?.id === room.id"
+            (click)="selectRoom(room)"
+            role="button"
+            tabindex="0"
+          >
+            <div class="opt-top">
+              <strong>Room {{ room.roomNumber }}</strong>
+              <app-status-badge [status]="room.status" />
+            </div>
+            <div class="opt-type">{{ room.roomTypeName }} • Floor {{ room.floor }}</div>
+            <div class="opt-rate">{{ room.baseRate | currencyPhp }} / night</div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3>Booking Summary & Guest</h3>
+      <button type="button" class="btn btn-sm btn-secondary" (click)="showQuickGuest.set(!showQuickGuest())">
+        {{ showQuickGuest() ? 'Close Quick Add' : '+ Quick Add Guest' }}
+      </button>
+    </div>
+
+    @if (showQuickGuest()) {
+      <form [formGroup]="quickGuestForm" (ngSubmit)="createQuickGuest()" class="quick-guest-box mb-3">
+        <div class="grid-2">
+          <input type="text" placeholder="First Name" formControlName="firstName" />
+          <input type="text" placeholder="Last Name" formControlName="lastName" />
+          <input type="email" placeholder="Email" formControlName="email" />
+          <input type="text" placeholder="Phone" formControlName="phone" />
+        </div>
+        <div class="quick-row mt-2">
+          <input type="text" placeholder="ID / Passport Number" formControlName="idNumber" />
+          <button type="submit" class="btn btn-sm btn-primary" [disabled]="quickGuestForm.invalid">
+            Save Guest
+          </button>
+        </div>
+      </form>
+    }
+
+    <form [formGroup]="bookingForm" (ngSubmit)="confirmBooking()" class="stack-form">
+      <div class="field">
+        <label for="guestSel">Select Guest</label>
+        <select id="guestSel" formControlName="guestId">
+          @for (g of guests(); track g.id) {
+            <option [value]="g.id">{{ g.firstName }} {{ g.lastName }} ({{ g.phone }})</option>
+          }
+        </select>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="adults">Adults</label>
+          <input id="adults" type="number" min="1" formControlName="adults" />
+        </div>
+        <div class="field">
+          <label for="children">Children</label>
+          <input id="children" type="number" min="0" formControlName="children" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="rate">Nightly Rate (PHP)</label>
+          <input id="rate" type="number" formControlName="nightlyRate" />
+        </div>
+        <div class="field">
+          <label for="source">Booking Source</label>
+          <select id="source" formControlName="source">
+            @for (src of sources; track src) {
+              <option [value]="src">{{ src }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="requests">Special Requests</label>
+        <textarea id="requests" rows="2" formControlName="specialRequests" placeholder="Early check-in, airport pickup..."></textarea>
+      </div>
+
+      @if (selectedRoom(); as sel) {
+        <div class="summary-box">
+          <div class="sum-line">
+            <span>Selected Room</span>
+            <strong>{{ sel.roomNumber }} ({{ sel.roomTypeName }})</strong>
+          </div>
+          <div class="sum-line">
+            <span>Stay Duration</span>
+            <strong>{{ nights() }} night{{ nights() > 1 ? 's' : '' }}</strong>
+          </div>
+          <div class="sum-line total">
+            <span>Estimated Room Total</span>
+            <strong>{{ (bookingForm.controls.nightlyRate.value * nights()) | currencyPhp }}</strong>
+          </div>
+        </div>
+      }
+
+      <button
+        type="submit"
+        class="btn btn-primary btn-block"
+        [disabled]="!selectedRoom() || bookingForm.invalid || submitting()"
+      >
+        {{ submitting() ? 'Confirming...' : 'Confirm Reservation' }}
+      </button>
+    </form>
+  </div>
+</div>

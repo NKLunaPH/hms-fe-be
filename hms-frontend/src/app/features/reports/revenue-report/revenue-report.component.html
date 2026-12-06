@@ -1,0 +1,94 @@
+<app-page-header
+  title="Revenue & Settlement Breakdown"
+  subtitle="Compare room revenue vs. POS dining, ancillary charges, taxes, and payment mix"
+  [breadcrumbs]="[{ label: 'Dashboard', route: '/dashboard' }, { label: 'Revenue Report' }]"
+>
+  <a routerLink="/reports/occupancy" class="btn btn-secondary">Occupancy Report</a>
+  <button type="button" class="btn btn-primary" (click)="exportCsv()">Export CSV</button>
+</app-page-header>
+
+<div class="card mb-4">
+  <div class="range-bar">
+    <div class="field">
+      <label for="revStart">Start Date</label>
+      <input id="revStart" type="date" [ngModel]="startDate()" (ngModelChange)="startDate.set($event)" />
+    </div>
+    <div class="field">
+      <label for="revEnd">End Date</label>
+      <input id="revEnd" type="date" [ngModel]="endDate()" (ngModelChange)="endDate.set($event)" />
+    </div>
+    <button type="button" class="btn btn-primary" (click)="loadReport()">Refresh Summary</button>
+  </div>
+</div>
+
+@if (report(); as rep) {
+  <section class="kpi-grid mb-4">
+    <div class="kpi-box">
+      <span>Room Revenue</span>
+      <strong>{{ rep.roomRevenue | currencyPhp }}</strong>
+      <small>Accommodation base charges</small>
+    </div>
+    <div class="kpi-box">
+      <span>POS & Dining</span>
+      <strong>{{ rep.posRevenue | currencyPhp }}</strong>
+      <small>Café, Lounge & Room Service</small>
+    </div>
+    <div class="kpi-box">
+      <span>Ancillary Services</span>
+      <strong>{{ rep.ancillaryRevenue | currencyPhp }}</strong>
+      <small>Spa, Laundry, Transport</small>
+    </div>
+    <div class="kpi-box dark">
+      <span>Gross Revenue (Incl. Tax/Svc)</span>
+      <strong>{{ rep.grossRevenue | currencyPhp }}</strong>
+      <small>Collected: {{ rep.collectedPayments | currencyPhp }} • Open AR: {{ rep.outstandingReceivables | currencyPhp }}</small>
+    </div>
+  </section>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="card-header">
+        <h3>Revenue by Department</h3>
+      </div>
+      <div class="share-list">
+        @for (cat of rep.byCategory; track cat.category) {
+          <div class="share-item">
+            <div class="sh-top">
+              <strong>{{ cat.category }} ({{ cat.transactionCount }} txns)</strong>
+              <span>{{ cat.amount | currencyPhp }} ({{ cat.percentage }}%)</span>
+            </div>
+            <div class="sh-track">
+              <div class="sh-fill gold" [style.width.%]="cat.percentage"></div>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="tax-footer mt-4">
+        <div>VAT (12%): <strong>{{ rep.taxesCollected | currencyPhp }}</strong></div>
+        <div>Service Charge (10%): <strong>{{ rep.serviceChargesCollected | currencyPhp }}</strong></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3>Collections by Payment Method</h3>
+      </div>
+      <div class="share-list">
+        @for (pm of rep.byPaymentMethod; track pm.method) {
+          <div class="share-item">
+            <div class="sh-top">
+              <strong>{{ pm.method }} ({{ pm.count }} payments)</strong>
+              <span>{{ pm.amount | currencyPhp }} ({{ pm.percentage }}%)</span>
+            </div>
+            <div class="sh-track">
+              <div class="sh-fill slate" [style.width.%]="pm.percentage"></div>
+            </div>
+          </div>
+        } @empty {
+          <div class="empty-state">No payments collected in this range.</div>
+        }
+      </div>
+    </div>
+  </div>
+}

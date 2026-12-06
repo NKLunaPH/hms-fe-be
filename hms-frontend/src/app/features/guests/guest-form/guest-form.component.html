@@ -1,0 +1,92 @@
+<app-page-header
+  [title]="guestId() ? 'Edit Guest Profile' : 'Register New Guest'"
+  subtitle="Capture guest contact information, identification document, and stay preferences"
+  [breadcrumbs]="[
+    { label: 'Guests', route: '/guests' },
+    { label: guestId() ? 'Edit Profile' : 'New Guest' }
+  ]"
+>
+  <a routerLink="/guests" class="btn btn-secondary">Back to Directory</a>
+</app-page-header>
+
+<div class="card form-card">
+  <form [formGroup]="form" (ngSubmit)="submit()" class="guest-form">
+    <div class="grid-2">
+      <div class="field">
+        <label for="firstName">First Name</label>
+        <input id="firstName" type="text" formControlName="firstName" />
+      </div>
+      <div class="field">
+        <label for="lastName">Last Name</label>
+        <input id="lastName" type="text" formControlName="lastName" />
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="email">Email Address</label>
+        <input id="email" type="email" formControlName="email" />
+      </div>
+      <div class="field">
+        <label for="phone">Mobile / Phone</label>
+        <input id="phone" type="tel" formControlName="phone" placeholder="+63 917 ..." />
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="field">
+        <label for="nationality">Nationality</label>
+        <input id="nationality" type="text" formControlName="nationality" />
+      </div>
+      <div class="field">
+        <label for="idType">ID Type</label>
+        <select id="idType" formControlName="idType">
+          @for (t of idTypes; track t) {
+            <option [value]="t">{{ t }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="idNumber">ID / Passport Number</label>
+        <input id="idNumber" type="text" formControlName="idNumber" />
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="address">Residential / Billing Address</label>
+        <input id="address" type="text" formControlName="address" />
+      </div>
+      <div class="field">
+        <label for="vipTier">VIP Tier</label>
+        <select id="vipTier" formControlName="vipTier">
+          @for (tier of vipTiers; track tier) {
+            <option [value]="tier">{{ tier }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="preferences">Room & Service Preferences</label>
+      <input
+        id="preferences"
+        type="text"
+        formControlName="preferences"
+        placeholder="High floor, extra pillows, dietary notes..."
+      />
+    </div>
+
+    <div class="field">
+      <label for="notes">Internal Staff Notes</label>
+      <textarea id="notes" rows="3" formControlName="notes"></textarea>
+    </div>
+
+    <div class="form-actions">
+      <a routerLink="/guests" class="btn btn-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary" [disabled]="form.invalid || saving()">
+        {{ saving() ? 'Saving...' : guestId() ? 'Save Changes' : 'Create Guest Profile' }}
+      </button>
+    </div>
+  </form>
+</div>

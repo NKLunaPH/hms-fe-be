@@ -1,0 +1,178 @@
+<app-page-header
+  title="POS Dining & Room Service Terminal"
+  subtitle="Create café/lounge tickets, process direct payments, or charge directly to guest folios"
+  [breadcrumbs]="[{ label: 'Dashboard', route: '/dashboard' }, { label: 'POS Terminal' }]"
+>
+  <a
+    *appHasRole="[UserRole.Admin, UserRole.POS_Cashier]"
+    routerLink="/pos/menu"
+    class="btn btn-secondary"
+  >
+    Manage Menu
+  </a>
+</app-page-header>
+
+@if (feedback()) {
+  <div class="alert alert-info mb-4">{{ feedback() }}</div>
+}
+
+<div class="pos-layout">
+  <section class="pos-catalog">
+    <div class="card mb-3">
+      <div class="catalog-controls">
+        <input
+          type="search"
+          placeholder="Search menu item or SKU..."
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+        />
+        <div class="cat-pills">
+          @for (cat of categories; track cat) {
+            <button
+              type="button"
+              class="cat-btn"
+              [class.active]="selectedCategory() === cat"
+              (click)="selectedCategory.set(cat)"
+            >
+              {{ cat }}
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="menu-grid">
+      @for (item of filteredMenu(); track item.id) {
+        <button type="button" class="menu-card" (click)="addToCart(item)">
+          <div class="mc-top">
+            <span class="mc-sku">{{ item.sku }}</span>
+            <span class="mc-cat">{{ item.category }}</span>
+          </div>
+          <div class="mc-name">{{ item.name }}</div>
+          <div class="mc-desc">{{ item.description }}</div>
+          <div class="mc-bottom">
+            <strong>{{ item.price | currencyPhp }}</strong>
+            <span class="add-pill">+ Add</span>
+          </div>
+        </button>
+      }
+    </div>
+  </section>
+
+  <aside class="card ticket-card">
+    <div class="card-header">
+      <h3>Active Order Ticket</h3>
+      @if (cart().length > 0) {
+        <button type="button" class="btn btn-sm btn-secondary" (click)="clearCart()">Clear</button>
+      }
+    </div>
+
+    <div class="ticket-meta mb-3">
+      <div class="field">
+        <label for="posOutlet">Outlet</label>
+        <select id="posOutlet" [ngModel]="outlet()" (ngModelChange)="outlet.set($event)">
+          @for (o of outlets; track o) {
+            <option [value]="o">{{ o }}</option>
+          }
+        </select>
+      </div>
+      @if (outlet() !== 'Room Service') {
+        <div class="field">
+          <label for="posTable">Table #</label>
+          <input id="posTable" type="text" [ngModel]="tableNumber()" (ngModelChange)="tableNumber.set($event)" />
+        </div>
+      }
+    </div>
+
+    @if (cart().length === 0) {
+      <div class="empty-state">Tap items from the menu to build an order.</div>
+    } @else {
+      <div class="cart-lines">
+        @for (line of cart(); track line.item.id) {
+          <div class="cart-line">
+            <div class="cl-info">
+              <div class="cl-name">{{ line.item.name }}</div>
+              <div class="cl-unit">{{ line.item.price | currencyPhp }} each</div>
+            </div>
+            <div class="qty-ctrl">
+              <button type="button" (click)="adjustQty(line.item.id, -1)">−</button>
+              <span>{{ line.quantity }}</span>
+              <button type="button" (click)="adjustQty(line.item.id, 1)">+</button>
+            </div>
+            <div class="cl-total">{{ (line.item.price * line.quantity) | currencyPhp }}</div>
+          </div>
+        }
+      </div>
+
+      <div class="ticket-totals">
+        <div class="t-row"><span>Subtotal</span><span>{{ subtotal() | currencyPhp }}</span></div>
+        <div class="t-row"><span>Service Charge (10%)</span><span>{{ serviceCharge() | currencyPhp }}</span></div>
+        <div class="t-row"><span>VAT (12%)</span><span>{{ tax() | currencyPhp }}</span></div>
+        <div class="t-row grand"><span>Total Due</span><strong>{{ grandTotal() | currencyPhp }}</strong></div>
+      </div>
+
+      <div class="field mt-3 mb-3">
+        <label for="posPay">Direct Payment Method</label>
+        <select id="posPay" [ngModel]="paymentMethod()" (ngModelChange)="paymentMethod.set($event)">
+          @for (pm of paymentMethods; track pm) {
+            <option [value]="pm">{{ pm }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="ticket-actions">
+        <button type="button" class="btn btn-primary" (click)="settleDirect()">
+          Settle {{ grandTotal() | currencyPhp }}
+        </button>
+        <button type="button" class="btn btn-secondary" (click)="showChargeToRoom.set(true)">
+          Charge to Room Folio
+        </button>
+      </div>
+    }
+  </aside>
+</div>
+
+<section class="card mt-4">
+  <div class="card-header">
+    <h3>Recent POS Orders</h3>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Order #</th>
+          <th>Outlet / Table</th>
+          <th>Items</th>
+          <th>Total</th>
+          <th>Status</th>
+          <th>Settlement</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (ord of orders(); track ord.id) {
+          <tr>
+            <td class="mono"><strong>{{ ord.orderNumber }}</strong></td>
+            <td>{{ ord.outlet }} {{ ord.tableNumber ? '(' + ord.tableNumber + ')' : '' }}</td>
+            <td>{{ ord.items.length }} item(s)</td>
+            <td><strong>{{ ord.totalAmount | currencyPhp }}</strong></td>
+            <td><app-status-badge [status]="ord.status" /></td>
+            <td>
+              @if (ord.chargedRoomNumber) {
+                <span>Room {{ ord.chargedRoomNumber }} — {{ ord.chargedGuestName }}</span>
+              } @else {
+                <span>{{ ord.paymentMethod || 'Paid' }}</span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<app-charge-to-room-modal
+  [open]="showChargeToRoom()"
+  [orderTotal]="grandTotal()"
+  (closed)="showChargeToRoom.set(false)"
+  (folioSelected)="onChargeToRoom($event)"
+/>

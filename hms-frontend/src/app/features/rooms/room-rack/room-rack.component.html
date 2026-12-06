@@ -1,0 +1,175 @@
+<app-page-header
+  title="Live Room Rack"
+  subtitle="Visual floor-by-floor occupancy and housekeeping status board"
+  [breadcrumbs]="[{ label: 'Dashboard', route: '/dashboard' }, { label: 'Room Rack' }]"
+>
+  <a
+    *appHasRole="[UserRole.Admin]"
+    routerLink="/rooms/setup"
+    class="btn btn-secondary"
+  >
+    Room & Type Setup
+  </a>
+  <a
+    *appHasRole="[UserRole.Admin, UserRole.FrontDesk]"
+    routerLink="/reservations/create"
+    class="btn btn-primary"
+  >
+    + Book Room
+  </a>
+</app-page-header>
+
+@if (feedback()) {
+  <div class="alert alert-info mb-4">{{ feedback() }}</div>
+}
+
+<section class="rack-summary">
+  <button type="button" class="stat-pill" [class.active]="statusFilter() === ''" (click)="statusFilter.set('')">
+    All Rooms <strong>{{ statusCounts().total }}</strong>
+  </button>
+  <button type="button" class="stat-pill green" [class.active]="statusFilter() === RoomStatus.Available" (click)="statusFilter.set(RoomStatus.Available)">
+    Ready / Available <strong>{{ statusCounts().available }}</strong>
+  </button>
+  <button type="button" class="stat-pill blue" [class.active]="statusFilter() === RoomStatus.Occupied" (click)="statusFilter.set(RoomStatus.Occupied)">
+    Occupied <strong>{{ statusCounts().occupied }}</strong>
+  </button>
+  <button type="button" class="stat-pill amber" [class.active]="statusFilter() === RoomStatus.Dirty" (click)="statusFilter.set(RoomStatus.Dirty)">
+    Dirty / Cleaning <strong>{{ statusCounts().dirty }}</strong>
+  </button>
+  <button type="button" class="stat-pill red" [class.active]="statusFilter() === RoomStatus.OutOfService" (click)="statusFilter.set(RoomStatus.OutOfService)">
+    Out of Service <strong>{{ statusCounts().oos }}</strong>
+  </button>
+
+  <div class="filter-right">
+    <select [ngModel]="floorFilter()" (ngModelChange)="floorFilter.set($event)" class="input-select">
+      <option value="">All Floors</option>
+      @for (f of floors(); track f) {
+        <option [value]="f">Floor {{ f }}</option>
+      }
+    </select>
+  </div>
+</section>
+
+@for (group of groupedByFloor(); track group.floor) {
+  <section class="floor-section">
+    <h3 class="floor-heading">Floor {{ group.floor }}</h3>
+    <div class="room-grid">
+      @for (room of group.rooms; track room.id) {
+        <div
+          class="room-tile"
+          [class]="cardAccentClass(room.status)"
+          (click)="openRoom(room)"
+          role="button"
+          tabindex="0"
+        >
+          <div class="tile-top">
+            <span class="room-num">{{ room.roomNumber }}</span>
+            <span class="room-code">{{ room.roomTypeCode }}</span>
+          </div>
+
+          <div class="room-type-name">{{ room.roomTypeName }}</div>
+
+          <div class="tile-mid">
+            @if (room.currentGuestName) {
+              <div class="guest-chip">{{ room.currentGuestName }}</div>
+            } @else if (room.notes) {
+              <div class="note-chip">{{ room.notes }}</div>
+            } @else {
+              <div class="rate-chip">{{ room.baseRate | currencyPhp }} / night</div>
+            }
+          </div>
+
+          <div class="tile-bottom">
+            <app-status-badge [status]="room.status" />
+            @if (room.isSmoking) {
+              <span class="smoke-tag">Smoking</span>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+}
+
+@if (selectedRoom(); as room) {
+  <div class="modal-backdrop" (click)="closeDrawer()">
+    <div class="modal-card room-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3>Room {{ room.roomNumber }} — {{ room.roomTypeName }}</h3>
+          <p class="modal-sub">Floor {{ room.floor }} • {{ room.baseRate | currencyPhp }}/night</p>
+        </div>
+        <button type="button" class="icon-close" (click)="closeDrawer()">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="detail-row">
+          <span>Current Status</span>
+          <app-status-badge [status]="room.status" />
+        </div>
+
+        @if (room.currentGuestName) {
+          <div class="detail-row">
+            <span>Current Guest</span>
+            <strong>{{ room.currentGuestName }}</strong>
+          </div>
+        }
+
+        <div class="field mt-3">
+          <label for="roomNote">Room Status / Housekeeping Notes</label>
+          <input
+            id="roomNote"
+            type="text"
+            [ngModel]="statusNote()"
+            (ngModelChange)="statusNote.set($event)"
+            placeholder="Optional note for front desk or housekeeping"
+          />
+        </div>
+
+        @if (room.status !== RoomStatus.Occupied) {
+          <div class="status-buttons mt-3">
+            <div class="label-sm">Set Room Status</div>
+            <div class="btn-wrap">
+              @for (st of allStatuses; track st) {
+                @if (st !== RoomStatus.Occupied) {
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    [class.btn-primary]="room.status === st"
+                    [class.btn-secondary]="room.status !== st"
+                    (click)="changeStatus(room, st)"
+                  >
+                    {{ st }}
+                  </button>
+                }
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="modal-footer">
+        @if (room.currentReservationId) {
+          <a
+            [routerLink]="['/reservations', room.currentReservationId]"
+            class="btn btn-primary"
+            (click)="closeDrawer()"
+          >
+            View Active Stay
+          </a>
+        } @else if (room.status === RoomStatus.Available || room.status === RoomStatus.Inspected) {
+          <a
+            *appHasRole="[UserRole.Admin, UserRole.FrontDesk]"
+            routerLink="/reservations/create"
+            [queryParams]="{ roomId: room.id }"
+            class="btn btn-primary"
+            (click)="closeDrawer()"
+          >
+            Book This Room
+          </a>
+        }
+        <button type="button" class="btn btn-secondary" (click)="closeDrawer()">Close</button>
+      </div>
+    </div>
+  </div>
+}

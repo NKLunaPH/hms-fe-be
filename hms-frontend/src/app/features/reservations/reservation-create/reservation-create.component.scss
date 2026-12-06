@@ -1,0 +1,122 @@
+.availability-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  gap: 0.875rem;
+  align-items: end;
+}
+
+.booking-layout {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.room-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 0.75rem;
+}
+
+.room-option {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 0.875rem;
+  cursor: pointer;
+  background: #ffffff;
+  transition: border-color 0.15s ease, background 0.15s ease;
+
+  &:hover {
+    border-color: #94a3b8;
+  }
+
+  &.selected {
+    border-color: #d97706;
+    background: #fffbeb;
+    box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.2);
+  }
+}
+
+.opt-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.35rem;
+}
+
+.opt-type {
+  font-size: 0.8rem;
+  color: #475569;
+}
+
+.opt-rate {
+  margin-top: 0.45rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.stack-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.quick-guest-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 0.875rem;
+  border-radius: 10px;
+}
+
+.quick-row {
+  display: flex;
+  gap: 0.5rem;
+
+  input {
+    flex: 1;
+  }
+}
+
+.summary-box {
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: 10px;
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.sum-line {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.84rem;
+
+  &.total {
+    border-top: 1px solid #334155;
+    padding-top: 0.5rem;
+    margin-top: 0.25rem;
+    font-size: 0.95rem;
+    color: #fbbf24;
+  }
+}
+
+.btn-block {
+  width: 100%;
+  justify-content: center;
+  padding: 0.7rem 1rem;
+}
+
+@media (max-width: 1024px) {
+  .availability-bar,
+  .booking-layout {
+    grid-template-columns: 1fr;
+  }
+}

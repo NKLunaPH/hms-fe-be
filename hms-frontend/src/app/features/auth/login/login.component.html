@@ -1,0 +1,48 @@
+<div class="login-box">
+  <h2>Staff Shift Sign-In</h2>
+  <p class="lead">Enter your PMS credentials or select a staff role below to start your shift.</p>
+
+  @if (errorMsg()) {
+    <div class="alert alert-danger">{{ errorMsg() }}</div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" class="login-form">
+    <div class="field">
+      <label for="username">Staff Username</label>
+      <input
+        id="username"
+        type="text"
+        formControlName="username"
+        placeholder="e.g., admin or frontdesk"
+        autocomplete="username"
+      />
+    </div>
+
+    <div class="field">
+      <label for="password">Password</label>
+      <input
+        id="password"
+        type="password"
+        formControlName="password"
+        placeholder="Enter password"
+        autocomplete="current-password"
+      />
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-full" [disabled]="loading() || form.invalid">
+      {{ loading() ? 'Signing in...' : 'Start Shift & Sign In' }}
+    </button>
+  </form>
+
+  <div class="quick-roles">
+    <div class="divider-label"><span>Quick Role Switch (Demo Password: password123)</span></div>
+    <div class="role-grid">
+      @for (acc of demoAccounts; track acc.username) {
+        <button type="button" class="role-tile" (click)="quickSignIn(acc.username)">
+          <span class="role-name">{{ acc.label }}</span>
+          <span class="role-desc">{{ acc.description }}</span>
+        </button>
+      }
+    </div>
+  </div>
+</div>

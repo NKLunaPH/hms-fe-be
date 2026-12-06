@@ -1,0 +1,28 @@
+@if (open()) {
+  <div class="modal-backdrop" (click)="cancelled.emit()">
+    <div class="modal-card confirm-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>{{ title() }}</h3>
+        <button type="button" class="icon-close" (click)="cancelled.emit()" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <p>{{ message() }}</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="cancelled.emit()">
+          {{ cancelLabel() }}
+        </button>
+        <button
+          type="button"
+          class="btn"
+          [class.btn-primary]="tone() === 'primary'"
+          [class.btn-danger]="tone() === 'danger'"
+          [class.btn-warning]="tone() === 'warning'"
+          (click)="confirmed.emit()"
+        >
+          {{ confirmLabel() }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

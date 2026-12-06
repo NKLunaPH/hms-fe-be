@@ -1,0 +1,51 @@
+@if (open()) {
+  <div class="modal-backdrop" (click)="closed.emit()">
+    <div class="modal-card ctr-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3>Charge Order to Room Folio</h3>
+          <p class="sub">Total Order Amount: <strong>{{ orderTotal() | currencyPhp }}</strong></p>
+        </div>
+        <button type="button" class="icon-close" (click)="closed.emit()">×</button>
+      </div>
+
+      <div class="modal-body">
+        @if (openFolios().length === 0) {
+          <div class="empty-state">No open guest folios available to receive room charges.</div>
+        } @else {
+          <div class="folio-list">
+            @for (f of openFolios(); track f.id) {
+              <button
+                type="button"
+                class="folio-pick"
+                [class.selected]="selectedFolioId() === f.id"
+                (click)="selectedFolioId.set(f.id)"
+              >
+                <div>
+                  <strong>Room {{ f.roomNumber }} — {{ f.guestName }}</strong>
+                  <div class="sub">{{ f.folioNumber }} • {{ f.confirmationCode }}</div>
+                </div>
+                <div class="bal">
+                  <span>Current Bal</span>
+                  <strong>{{ f.balanceDue | currencyPhp }}</strong>
+                </div>
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closed.emit()">Cancel</button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="!selectedFolioId()"
+          (click)="confirm()"
+        >
+          Post Charge to Room
+        </button>
+      </div>
+    </div>
+  </div>
+}
